@@ -1,0 +1,66 @@
+// prisma/schema.prisma
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Customer {
+  id            Int         @id @default(autoincrement())
+  name          String
+  email         String?     @unique
+  phone         String?
+  firstClassAt  DateTime?
+  createdAt     DateTime     @default(now())
+  attendance    Attendance[]
+  payments      Payment[]
+}
+
+model Class {
+  id            Int          @id @default(autoincrement())
+  title         String
+  description   String?
+  date          DateTime
+  price         Decimal      @db.Decimal(10,2)
+  capacity      Int?
+  createdAt     DateTime     @default(now())
+  attendance    Attendance[]
+  marketing     Marketing[]
+}
+
+model Attendance {
+  id          Int       @id @default(autoincrement())
+  class       Class     @relation(fields: [classId], references: [id], onDelete: Cascade)
+  classId     Int
+  customer    Customer  @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  customerId  Int
+  paid        Decimal?  @db.Decimal(10,2)
+  attended    Boolean   @default(true)
+  createdAt   DateTime  @default(now())
+}
+
+model Marketing {
+  id            Int       @id @default(autoincrement())
+  class         Class?    @relation(fields: [classId], references: [id])
+  classId       Int?
+  campaignName  String
+  platform      String
+  cost          Decimal   @db.Decimal(10,2)
+  clicks        Int?      @default(0)
+  signups       Int?      @default(0)
+  createdAt     DateTime  @default(now())
+}
+
+model Payment {
+  id          Int       @id @default(autoincrement())
+  customer    Customer  @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  customerId  Int
+  amount      Decimal   @db.Decimal(10,2)
+  source      String    // 'stripe', 'paypal', 'manual'
+  class       Class?    @relation(fields: [classId], references: [id])
+  classId     Int?
+  createdAt   DateTime  @default(now())
+}
